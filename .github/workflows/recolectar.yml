@@ -1,0 +1,31 @@
+name: Recolectar anuncios
+on:
+  schedule:
+    - cron: "0 6,13,19 * * *"   # 07:00, 14:00 y 20:00 en Badajoz (hora de invierno)
+  workflow_dispatch:
+  push:
+    branches: [recolector]
+    paths: [scraper/**, .github/workflows/recolectar.yml]
+permissions:
+  contents: write
+concurrency:
+  group: recolectar
+  cancel-in-progress: false
+jobs:
+  recolectar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scraper/requirements.txt
+      - run: python -m scraper.main
+      - name: Guardar datos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/pisos.json
+          git diff --cached --quiet || git commit -m "Actualizar anuncios [skip ci]"
+          git pull --rebase && git push
