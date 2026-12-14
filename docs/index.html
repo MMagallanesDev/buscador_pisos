@@ -105,7 +105,7 @@ let shown = PAGE;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n == null ? "?" : n.toLocaleString("es-ES");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const SOURCE_NAMES = { "fotocasa": "Fotocasa", "habitaclia": "Habitaclia", "pisos.com": "pisos.com", "manual": "Otro" };
+const SOURCE_NAMES = { "fotocasa": "Fotocasa", "habitaclia": "Habitaclia", "pisos.com": "pisos.com" };
 
 function ago(iso) {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -217,17 +217,8 @@ async function load() {
   bind();
   const res = await fetch("data/pisos.json", { cache: "no-store" });
   const data = await res.json();
-  let manual = [];
-  try {
-    const m = await fetch("data/manual.json", { cache: "no-store" });
-    if (m.ok) manual = (await m.json()).map((x, i) => ({
-      source: "manual", id: `manual:${i}`, group: `manual:${i}`, first_seen: x.added || data.updated,
-      operation: x.operation || "alquiler", price: x.price ?? null, rooms: x.rooms ?? null, bathrooms: x.bathrooms ?? null,
-      m2: x.m2 ?? null, zone: x.zone ?? null, title: x.title ?? null, image: x.image ?? null, url: x.url,
-    }));
-  } catch {}
   firstRun = data.first_run || "";
-  groups = buildGroups([...data.items, ...manual]);
+  groups = buildGroups(data.items);
   const failed = Object.entries(data.sources || {}).filter(([, s]) => !s.ok).map(([n]) => SOURCE_NAMES[n] || n);
   $("updated").textContent = `actualizado ${ago(data.updated)}` + (failed.length ? ` · sin datos nuevos de ${failed.join(", ")}` : "");
   render();
