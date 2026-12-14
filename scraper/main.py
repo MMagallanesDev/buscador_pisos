@@ -1,20 +1,24 @@
 """Recoge los anuncios de todas las fuentes y escribe docs/data/pisos.json."""
 import json
 import pathlib
+import re
 from datetime import datetime, timezone
 
 from .dedupe import assign_groups
 from .sources import fotocasa, habitaclia, pisoscom
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "data" / "pisos.json"
+ROOM_RE = re.compile(r"habitaci[oó]n (en|individual|doble)|alquil\w* habitaci|compa[nñ]er[oa]s?|compartid|estudiantes?", re.I)
 SOURCES = {"fotocasa": fotocasa, "habitaclia": habitaclia, "pisos.com": pisoscom}
 
 
 def main():
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    previous = {}
+    previous, first_run = {}, now
     if OUT.exists():
-        previous = {it["id"]: it for it in json.loads(OUT.read_text()).get("items", [])}
+        old = json.loads(OUT.read_text())
+        previous = {it["id"]: it for it in old.get("items", [])}
+        first_run = old.get("first_run") or old.get("updated") or now
 
     items, status = [], {}
     for name, module in SOURCES.items():
@@ -40,13 +44,16 @@ def main():
         prev = previous.get(it["id"])
         it["first_seen"] = prev["first_seen"] if prev and prev.get("first_seen") else now
         it.pop("group", None)
+        # Marca anuncios que parecen habitaciones sueltas o pisos compartidos.
+        it["room_only"] = it["operation"] == "alquiler" and bool(
+            (it["price"] and it["price"] < 350) or ROOM_RE.search(it.get("title") or ""))
 
     assign_groups(items)
     groups = len({it["group"] for it in items})
     print(f"Total: {len(items)} anuncios, {groups} pisos distintos")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({"updated": now, "sources": status, "items": items},
+    OUT.write_text(json.dumps({"updated": now, "first_run": first_run, "sources": status, "items": items},
                               ensure_ascii=False, separators=(",", ":")))
 
 

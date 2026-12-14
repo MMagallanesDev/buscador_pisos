@@ -5,7 +5,8 @@ import re
 from ..http import get
 
 BASE = "https://www.habitaclia.com"
-PAGES = {"alquiler": "alquiler-badajoz", "venta": "viviendas-badajoz"}
+PAGES = {"alquiler": "/alquiler/viviendas/badajoz-provincia/badajoz-capital/s",
+         "venta": "/comprar/viviendas/badajoz-provincia/badajoz-capital/s"}
 MAX_PAGES = 60
 
 
@@ -22,10 +23,9 @@ def scrape():
     out = []
     for operation, slug in PAGES.items():
         seen = set()
-        page = 0
-        while page < MAX_PAGES:
-            # Habitaclia numera desde 0: la segunda página es "-1.htm".
-            html = get(f"{BASE}/{slug}{'' if page == 0 else f'-{page}'}.htm")
+        page = 1
+        while page <= MAX_PAGES:
+            html = get(BASE + slug + ("" if page == 1 else f"/{page}"))
             if not html:
                 break
             items, total_pages = _parse(html)
@@ -55,7 +55,7 @@ def scrape():
                     "lat": coords.get("latitude"),
                     "lon": coords.get("longitude"),
                 })
-            page += 1
             if page >= total_pages:
                 break
+            page += 1
     return out

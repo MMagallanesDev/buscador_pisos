@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pisos en Badajoz</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f5f5f4; --card: #fff; --text: #1c1917; --muted: #78716c; --line: #e7e5e4;
+    --accent: #0f766e; --accent-soft: #ccfbf1; --new: #b45309; --new-soft: #fef3c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1917; --card: #292524; --text: #f5f5f4; --muted: #a8a29e; --line: #44403c;
+            --accent: #2dd4bf; --accent-soft: #134e4a; --new: #fbbf24; --new-soft: #451a03; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 12px 8px; }
+  h1 { font-size: 18px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  h1 small { font-weight: 400; font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button { flex: 1; padding: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; font: inherit; font-weight: 600; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 2px 0; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; }
+  .filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
+  .filters input, .filters select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); width: 100%; }
+  .filters .row { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+  .filters .row input { width: auto; }
+  .count { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  main { padding: 10px 12px 40px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); max-width: 1300px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card.seen { opacity: .55; }
+  .photo { aspect-ratio: 16 / 10; background: var(--line) center / cover no-repeat; position: relative; }
+  .badge { position: absolute; top: 8px; left: 8px; background: var(--new-soft); color: var(--new); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .price { font-size: 20px; font-weight: 700; }
+  .price small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .specs { font-size: 14px; }
+  .zone { font-size: 13px; color: var(--muted); }
+  .title { font-size: 13px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .links a { font-size: 13px; text-decoration: none; background: var(--accent-soft); color: var(--accent); padding: 4px 10px; border-radius: 99px; font-weight: 600; }
+  .actions { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }
+  .actions button { flex: 1; font: inherit; font-size: 13px; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--text); }
+  .actions button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; }
+  .more { grid-column: 1 / -1; padding: 12px; font: inherit; font-weight: 600; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pisos en Badajoz <small id="updated"></small></h1>
+  <div class="tabs">
+    <button data-op="alquiler">Alquiler</button>
+    <button data-op="venta">Venta</button>
+  </div>
+  <details id="filtersBox">
+    <summary>Filtros</summary>
+    <div class="filters">
+      <label>Precio mínimo (€)<input id="pmin" type="number" inputmode="numeric" min="0"></label>
+      <label>Precio máximo (€)<input id="pmax" type="number" inputmode="numeric" min="0"></label>
+      <label>Habitaciones mín.
+        <select id="rooms"><option value="">Cualquiera</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </label>
+      <label>m² mínimos<input id="m2" type="number" inputmode="numeric" min="0"></label>
+      <label>Zona<select id="zone"><option value="">Todas</option></select></label>
+      <label>Ordenar
+        <select id="sort">
+          <option value="new">Más recientes</option>
+          <option value="price_asc">Precio más bajo</option>
+          <option value="price_desc">Precio más alto</option>
+          <option value="ppm">€/m² más bajo</option>
+        </select>
+      </label>
+      <label class="row"><input id="onlyNew" type="checkbox"> Solo nuevos (últimas 48 h)</label>
+      <label class="row"><input id="onlyFav" type="checkbox"> Solo favoritos</label>
+      <label class="row"><input id="hideDiscarded" type="checkbox" checked> Ocultar descartados</label>
+      <label class="row"><input id="hideRooms" type="checkbox" checked> Ocultar habitaciones y pisos compartidos</label>
+    </div>
+  </details>
+  <div class="count" id="count"></div>
+</header>
+<main id="list"></main>
+
+<script>
+const PAGE = 40;
+const NEW_MS = 48 * 3600 * 1000;
+const isNew = (g) => g.firstSeen > firstRun && Date.now() - new Date(g.firstSeen) < NEW_MS;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
+const state = Object.assign(
+  { op: "alquiler", pmin: "", pmax: "", rooms: "", m2: "", zone: "", sort: "new", onlyNew: false, onlyFav: false, hideDiscarded: true, hideRooms: true },
+  store.get("filters", {})
+);
+const fav = new Set(store.get("fav", []));
+const discarded = new Set(store.get("discarded", []));
+let groups = [];
+let firstRun = "";
+let shown = PAGE;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n == null ? "?" : n.toLocaleString("es-ES");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SOURCE_NAMES = { "fotocasa": "Fotocasa", "habitaclia": "Habitaclia", "pisos.com": "pisos.com", "manual": "Otro" };
+
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} días`;
+}
+
+function buildGroups(items) {
+  const map = new Map();
+  for (const it of items) {
+    if (!map.has(it.group)) map.set(it.group, []);
+    map.get(it.group).push(it);
+  }
+  return [...map.entries()].map(([id, list]) => {
+    const pick = (k) => list.find((x) => x[k] != null)?.[k] ?? null;
+    const prices = list.map((x) => x.price).filter(Boolean);
+    return {
+      id, list,
+      op: list[0].operation,
+      price: prices.length ? Math.min(...prices) : null,
+      rooms: pick("rooms"), bathrooms: pick("bathrooms"), m2: pick("m2"),
+      zone: pick("zone"), title: pick("title"), image: pick("image"),
+      firstSeen: list.map((x) => x.first_seen).sort()[0],
+      roomOnly: list.some((x) => x.room_only),
+    };
+  });
+}
+
+function applyFilters() {
+  let r = groups.filter((g) => g.op === state.op);
+  if (state.pmin) r = r.filter((g) => g.price != null && g.price >= +state.pmin);
+  if (state.pmax) r = r.filter((g) => g.price != null && g.price <= +state.pmax);
+  if (state.rooms) r = r.filter((g) => g.rooms != null && g.rooms >= +state.rooms);
+  if (state.m2) r = r.filter((g) => g.m2 != null && g.m2 >= +state.m2);
+  if (state.zone) r = r.filter((g) => g.zone === state.zone);
+  if (state.onlyNew) r = r.filter(isNew);
+  if (state.hideRooms) r = r.filter((g) => !g.roomOnly);
+  if (state.onlyFav) r = r.filter((g) => fav.has(g.id));
+  if (state.hideDiscarded && !state.onlyFav) r = r.filter((g) => !discarded.has(g.id));
+  const by = {
+    new: (a, b) => b.firstSeen.localeCompare(a.firstSeen) || (a.price ?? 9e9) - (b.price ?? 9e9),
+    price_asc: (a, b) => (a.price ?? 9e9) - (b.price ?? 9e9),
+    price_desc: (a, b) => (b.price ?? -1) - (a.price ?? -1),
+    ppm: (a, b) => (a.price && a.m2 ? a.price / a.m2 : 9e9) - (b.price && b.m2 ? b.price / b.m2 : 9e9),
+  };
+  return r.sort(by[state.sort] || by.new);
+}
+
+function card(g) {
+  const specs = [g.rooms != null && `${g.rooms} hab.`, g.bathrooms != null && `${g.bathrooms} baños`, g.m2 && `${g.m2} m²`]
+    .filter(Boolean).join(" · ");
+  const ppm = g.price && g.m2
+    ? ` <small>${(g.price / g.m2).toLocaleString("es-ES", { maximumFractionDigits: g.op === "alquiler" ? 1 : 0 })} €/m²</small>` : "";
+  const links = g.list.map((x) =>
+    `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(SOURCE_NAMES[x.source] || x.source)}${x.price && x.price !== g.price ? ` (${fmt(x.price)} €)` : ""}</a>`).join("");
+  return `<article class="card${discarded.has(g.id) ? " seen" : ""}">
+    <div class="photo" style="background-image:url('${esc(g.image || "")}')">${isNew(g) ? '<span class="badge">Nuevo</span>' : ""}</div>
+    <div class="body">
+      <div class="price">${fmt(g.price)} €${g.op === "alquiler" ? "<small>/mes</small>" : ""}${ppm}</div>
+      <div class="specs">${esc(specs)}</div>
+      <div class="zone">${esc(g.zone || "Badajoz")} · visto ${ago(g.firstSeen)}</div>
+      <div class="title">${esc(g.title || "")}</div>
+      <div class="links">${links}</div>
+      <div class="actions">
+        <button data-fav="${esc(g.id)}" class="${fav.has(g.id) ? "on" : ""}">${fav.has(g.id) ? "★ Favorito" : "☆ Favorito"}</button>
+        <button data-discard="${esc(g.id)}" class="${discarded.has(g.id) ? "on" : ""}">${discarded.has(g.id) ? "Descartado" : "Descartar"}</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function render() {
+  store.set("filters", state);
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.op === state.op));
+  const zones = [...new Set(groups.filter((g) => g.op === state.op).map((g) => g.zone).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  const zSel = $("zone");
+  zSel.innerHTML = '<option value="">Todas</option>' + zones.map((z) => `<option>${esc(z)}</option>`).join("");
+  zSel.value = zones.includes(state.zone) ? state.zone : "";
+  const r = applyFilters();
+  $("count").textContent = `${r.length} pisos` + (r.length ? "" : "");
+  $("list").innerHTML = r.length
+    ? r.slice(0, shown).map(card).join("") + (r.length > shown ? `<button class="more" id="more">Ver más (${r.length - shown})</button>` : "")
+    : '<p class="empty">No hay pisos con estos filtros.</p>';
+}
+
+function bind() {
+  for (const id of ["pmin", "pmax", "rooms", "m2", "zone", "sort"]) {
+    $(id).value = state[id];
+    $(id).addEventListener("input", () => { state[id] = $(id).value; shown = PAGE; render(); });
+  }
+  for (const id of ["onlyNew", "onlyFav", "hideDiscarded", "hideRooms"]) {
+    $(id).checked = state[id];
+    $(id).addEventListener("change", () => { state[id] = $(id).checked; shown = PAGE; render(); });
+  }
+  document.querySelectorAll(".tabs button").forEach((b) =>
+    b.addEventListener("click", () => { state.op = b.dataset.op; state.zone = ""; shown = PAGE; render(); window.scrollTo(0, 0); }));
+  $("list").addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.id === "more") { shown += PAGE; render(); return; }
+    const toggle = (set, key, id) => { set.has(id) ? set.delete(id) : set.add(id); store.set(key, [...set]); render(); };
+    if (t.dataset.fav) toggle(fav, "fav", t.dataset.fav);
+    if (t.dataset.discard) toggle(discarded, "discarded", t.dataset.discard);
+  });
+}
+
+async function load() {
+  bind();
+  const res = await fetch("data/pisos.json", { cache: "no-store" });
+  const data = await res.json();
+  let manual = [];
+  try {
+    const m = await fetch("data/manual.json", { cache: "no-store" });
+    if (m.ok) manual = (await m.json()).map((x, i) => ({
+      source: "manual", id: `manual:${i}`, group: `manual:${i}`, first_seen: x.added || data.updated,
+      operation: x.operation || "alquiler", price: x.price ?? null, rooms: x.rooms ?? null, bathrooms: x.bathrooms ?? null,
+      m2: x.m2 ?? null, zone: x.zone ?? null, title: x.title ?? null, image: x.image ?? null, url: x.url,
+    }));
+  } catch {}
+  firstRun = data.first_run || "";
+  groups = buildGroups([...data.items, ...manual]);
+  const failed = Object.entries(data.sources || {}).filter(([, s]) => !s.ok).map(([n]) => SOURCE_NAMES[n] || n);
+  $("updated").textContent = `actualizado ${ago(data.updated)}` + (failed.length ? ` · sin datos nuevos de ${failed.join(", ")}` : "");
+  render();
+}
+load();
+</script>
+</body>
+</html>
