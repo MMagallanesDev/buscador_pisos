@@ -3,6 +3,7 @@ import json
 import re
 
 from ..http import get
+from ..text import has_terrace
 
 BASE = "https://www.habitaclia.com"
 PAGES = {"alquiler": "/alquiler/viviendas/badajoz-provincia/badajoz-capital/s",
@@ -54,6 +55,8 @@ def scrape():
                     "image": images[0]["url"] if images else None,
                     "lat": coords.get("latitude"),
                     "lon": coords.get("longitude"),
+                    "terrace": any("TERRACE" in x for x in ((p.get("features") or {}).get("has") or []))
+                    or has_terrace(s.get("description")),
                 })
             if page >= total_pages:
                 break

@@ -5,6 +5,7 @@ import re
 from bs4 import BeautifulSoup
 
 from ..http import get
+from ..text import has_terrace
 
 BASE = "https://www.pisos.com"
 PATHS = {"alquiler": "/alquiler/pisos-badajoz_capital/", "venta": "/venta/pisos-badajoz_capital/"}
@@ -77,5 +78,6 @@ def scrape():
                     "image": (img.get("src") or img.get("data-src")) if img else None,
                     "lat": lat,
                     "lon": lon,
+                    "terrace": has_terrace(c.get_text(" ")),
                 })
     return out

@@ -74,6 +74,7 @@
           <option value="ppm">€/m² más bajo</option>
         </select>
       </label>
+      <label class="row"><input id="onlyTerrace" type="checkbox"> Con terraza</label>
       <label class="row"><input id="onlyNew" type="checkbox"> Solo nuevos (últimas 48 h)</label>
       <label class="row"><input id="onlyFav" type="checkbox"> Solo favoritos</label>
       <label class="row"><input id="hideDiscarded" type="checkbox" checked> Ocultar descartados</label>
@@ -93,7 +94,7 @@ const store = {
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
 };
 const state = Object.assign(
-  { op: "alquiler", pmin: "", pmax: "", rooms: "", m2: "", zone: "", sort: "new", onlyNew: false, onlyFav: false, hideDiscarded: true, hideRooms: true },
+  { op: "alquiler", pmin: "", pmax: "", rooms: "", m2: "", zone: "", sort: "new", onlyNew: false, onlyFav: false, hideDiscarded: true, hideRooms: true, onlyTerrace: false },
   store.get("filters", {})
 );
 const fav = new Set(store.get("fav", []));
@@ -132,6 +133,7 @@ function buildGroups(items) {
       zone: pick("zone"), title: pick("title"), image: pick("image"),
       firstSeen: list.map((x) => x.first_seen).sort()[0],
       roomOnly: list.some((x) => x.room_only),
+      terrace: list.some((x) => x.terrace),
     };
   });
 }
@@ -144,6 +146,7 @@ function applyFilters() {
   if (state.m2) r = r.filter((g) => g.m2 != null && g.m2 >= +state.m2);
   if (state.zone) r = r.filter((g) => g.zone === state.zone);
   if (state.onlyNew) r = r.filter(isNew);
+  if (state.onlyTerrace) r = r.filter((g) => g.terrace);
   if (state.hideRooms) r = r.filter((g) => !g.roomOnly);
   if (state.onlyFav) r = r.filter((g) => fav.has(g.id));
   if (state.hideDiscarded && !state.onlyFav) r = r.filter((g) => !discarded.has(g.id));
@@ -157,7 +160,7 @@ function applyFilters() {
 }
 
 function card(g) {
-  const specs = [g.rooms != null && `${g.rooms} hab.`, g.bathrooms != null && `${g.bathrooms} baños`, g.m2 && `${g.m2} m²`]
+  const specs = [g.rooms != null && `${g.rooms} hab.`, g.bathrooms != null && `${g.bathrooms} baños`, g.m2 && `${g.m2} m²`, g.terrace && "terraza"]
     .filter(Boolean).join(" · ");
   const ppm = g.price && g.m2
     ? ` <small>${(g.price / g.m2).toLocaleString("es-ES", { maximumFractionDigits: g.op === "alquiler" ? 1 : 0 })} €/m²</small>` : "";
@@ -198,7 +201,7 @@ function bind() {
     $(id).value = state[id];
     $(id).addEventListener("input", () => { state[id] = $(id).value; shown = PAGE; render(); });
   }
-  for (const id of ["onlyNew", "onlyFav", "hideDiscarded", "hideRooms"]) {
+  for (const id of ["onlyTerrace", "onlyNew", "onlyFav", "hideDiscarded", "hideRooms"]) {
     $(id).checked = state[id];
     $(id).addEventListener("change", () => { state[id] = $(id).checked; shown = PAGE; render(); });
   }

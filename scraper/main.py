@@ -37,7 +37,7 @@ def main():
             if OUT.exists():
                 prev_status = json.loads(OUT.read_text()).get("sources", {}).get(name, {})
             status[name] = {"ok": False, "count": len(found), "updated": prev_status.get("updated")}
-        print(f"  {len(found)} anuncios")
+        print(f"  {len(found)} anuncios, {sum(1 for x in found if x.get('terrace'))} con terraza")
         items.extend(found)
 
     for it in items:

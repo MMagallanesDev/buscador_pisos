@@ -3,6 +3,7 @@ import json
 import re
 
 from ..http import get
+from ..text import has_terrace
 
 BASE = "https://www.fotocasa.es"
 PATHS = {"alquiler": "/es/alquiler/viviendas/badajoz-capital/todas-las-zonas/l",
@@ -52,6 +53,7 @@ def scrape():
                     "image": images[0] if images else None,
                     "lat": coords.get("latitude"),
                     "lon": coords.get("longitude"),
+                    "terrace": "terrace" in f or has_terrace(e.get("description")),
                 })
             if page * 30 >= total:
                 break
