@@ -28,6 +28,13 @@
   .filters input, .filters select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); width: 100%; }
   .filters .row { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
   .filters .row input { width: auto; }
+  .zones { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .zones summary { font-size: 14px; font-weight: 400; color: var(--text); border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 6px 8px; margin-top: 2px; list-style: none; }
+  .zones summary::after { content: "▾"; float: right; color: var(--muted); }
+  .zones .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 12px; max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; background: var(--card); padding: 6px 8px; }
+  .zones .opts label { flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--text); }
+  .zones .opts input { width: auto; }
+  .zones .clear { grid-column: 1 / -1; justify-self: start; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 2px 0; }
   .count { font-size: 13px; color: var(--muted); margin-top: 6px; }
   main { padding: 10px 12px 40px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); max-width: 1300px; margin: 0 auto; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
@@ -65,7 +72,6 @@
         <select id="rooms"><option value="">Cualquiera</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
       </label>
       <label>m² mínimos<input id="m2" type="number" inputmode="numeric" min="0"></label>
-      <label>Zona<select id="zone"><option value="">Todas</option></select></label>
       <label>Ordenar
         <select id="sort">
           <option value="new">Más recientes</option>
@@ -74,6 +80,9 @@
           <option value="ppm">€/m² más bajo</option>
         </select>
       </label>
+      <div class="zones">Zonas
+        <details id="zonesBox"><summary id="zonesLabel">Todas</summary><div class="opts" id="zoneOpts"></div></details>
+      </div>
       <label class="row"><input id="onlyTerrace" type="checkbox"> Con terraza</label>
       <label class="row"><input id="onlyNew" type="checkbox"> Solo nuevos (últimas 48 h)</label>
       <label class="row"><input id="onlyFav" type="checkbox"> Solo favoritos</label>
@@ -94,9 +103,12 @@ const store = {
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
 };
 const state = Object.assign(
-  { op: "alquiler", pmin: "", pmax: "", rooms: "", m2: "", zone: "", sort: "new", onlyNew: false, onlyFav: false, hideDiscarded: true, hideRooms: true, onlyTerrace: false },
+  { op: "alquiler", pmin: "", pmax: "", rooms: "", m2: "", zones: [], sort: "new", onlyNew: false, onlyFav: false, hideDiscarded: true, hideRooms: true, onlyTerrace: false },
   store.get("filters", {})
 );
+if (!Array.isArray(state.zones)) state.zones = [];
+if (state.zone) { state.zones = [state.zone]; } // filtro guardado con la versión de una sola zona
+delete state.zone;
 const fav = new Set(store.get("fav", []));
 const discarded = new Set(store.get("discarded", []));
 let groups = [];
@@ -130,7 +142,7 @@ function buildGroups(items) {
       op: list[0].operation,
       price: prices.length ? Math.min(...prices) : null,
       rooms: pick("rooms"), bathrooms: pick("bathrooms"), m2: pick("m2"),
-      zone: pick("zone"), title: pick("title"), image: pick("image"),
+      zone: pick("zone")?.trim() || null, title: pick("title"), image: pick("image"),
       firstSeen: list.map((x) => x.first_seen).sort()[0],
       roomOnly: list.some((x) => x.room_only),
       terrace: list.some((x) => x.terrace),
@@ -144,7 +156,7 @@ function applyFilters() {
   if (state.pmax) r = r.filter((g) => g.price != null && g.price <= +state.pmax);
   if (state.rooms) r = r.filter((g) => g.rooms != null && g.rooms >= +state.rooms);
   if (state.m2) r = r.filter((g) => g.m2 != null && g.m2 >= +state.m2);
-  if (state.zone) r = r.filter((g) => g.zone === state.zone);
+  if (state.zones.length) r = r.filter((g) => state.zones.includes(g.zone));
   if (state.onlyNew) r = r.filter(isNew);
   if (state.onlyTerrace) r = r.filter((g) => g.terrace);
   if (state.hideRooms) r = r.filter((g) => !g.roomOnly);
@@ -186,9 +198,12 @@ function render() {
   store.set("filters", state);
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.op === state.op));
   const zones = [...new Set(groups.filter((g) => g.op === state.op).map((g) => g.zone).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-  const zSel = $("zone");
-  zSel.innerHTML = '<option value="">Todas</option>' + zones.map((z) => `<option>${esc(z)}</option>`).join("");
-  zSel.value = zones.includes(state.zone) ? state.zone : "";
+  state.zones = state.zones.filter((z) => zones.includes(z));
+  $("zoneOpts").innerHTML = zones.map((z) =>
+    `<label><input type="checkbox" value="${esc(z)}"${state.zones.includes(z) ? " checked" : ""}> ${esc(z)}</label>`).join("")
+    + (state.zones.length ? '<button type="button" class="clear" id="zonesClear">Quitar selección</button>' : "");
+  $("zonesLabel").textContent = !state.zones.length ? "Todas"
+    : state.zones.length === 1 ? state.zones[0] : `${state.zones.length} zonas seleccionadas`;
   const r = applyFilters();
   $("count").textContent = `${r.length} pisos` + (r.length ? "" : "");
   $("list").innerHTML = r.length
@@ -197,7 +212,7 @@ function render() {
 }
 
 function bind() {
-  for (const id of ["pmin", "pmax", "rooms", "m2", "zone", "sort"]) {
+  for (const id of ["pmin", "pmax", "rooms", "m2", "sort"]) {
     $(id).value = state[id];
     $(id).addEventListener("input", () => { state[id] = $(id).value; shown = PAGE; render(); });
   }
@@ -205,8 +220,15 @@ function bind() {
     $(id).checked = state[id];
     $(id).addEventListener("change", () => { state[id] = $(id).checked; shown = PAGE; render(); });
   }
+  $("zoneOpts").addEventListener("change", () => {
+    state.zones = [...$("zoneOpts").querySelectorAll("input:checked")].map((x) => x.value);
+    shown = PAGE; render();
+  });
+  $("zoneOpts").addEventListener("click", (e) => {
+    if (e.target.id === "zonesClear") { state.zones = []; shown = PAGE; render(); }
+  });
   document.querySelectorAll(".tabs button").forEach((b) =>
-    b.addEventListener("click", () => { state.op = b.dataset.op; state.zone = ""; shown = PAGE; render(); window.scrollTo(0, 0); }));
+    b.addEventListener("click", () => { state.op = b.dataset.op; state.zones = []; shown = PAGE; render(); window.scrollTo(0, 0); }));
   $("list").addEventListener("click", (e) => {
     const t = e.target;
     if (t.id === "more") { shown += PAGE; render(); return; }
