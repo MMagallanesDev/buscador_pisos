@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 from .dedupe import assign_groups, same as is_same
 from .text import find_issue
+from .zones import normalize_zone
 from .sources import fotocasa, habitaclia, pisoscom
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "data" / "pisos.json"
@@ -76,6 +77,7 @@ def main():
         prev = previous.get(it["id"])
         it["first_seen"] = prev["first_seen"] if prev and prev.get("first_seen") else now
         it.pop("group", None)
+        it["zone"] = normalize_zone(it.get("zone"))
         # Marca anuncios que parecen habitaciones sueltas o pisos compartidos.
         it["room_only"] = it["operation"] == "alquiler" and bool(
             (it["price"] and it["price"] < 350) or ROOM_RE.search(it.get("title") or ""))
