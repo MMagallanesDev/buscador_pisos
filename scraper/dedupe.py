@@ -15,7 +15,7 @@ def _close(x, y, tol):
     return x and y and abs(x - y) <= tol * max(x, y)
 
 
-def _same(a, b):
+def same(a, b):
     if a["source"] == b["source"]:
         return False
     if not _close(a["price"], b["price"], 0.03):
@@ -60,7 +60,7 @@ def assign_groups(items):
             for j in idx[n + 1:]:
                 if items[j]["price"] > items[i]["price"] * 1.031:
                     break
-                if _same(items[i], items[j]):
+                if same(items[i], items[j]):
                     union(i, j)
 
     roots = {}

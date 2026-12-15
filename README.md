@@ -19,6 +19,21 @@ Dos anuncios se consideran el mismo piso si comparten identificador (Fotocasa y 
 publican el mismo inventario) o si son de distintas plataformas y coinciden en operación,
 habitaciones, precio (±3 %), superficie (±8 %) y están a menos de 400 m.
 
+## Pisos descartados
+
+Las ventas con incidencias no se publican: se quitan al generar `pisos.json` buscando en el
+título y la descripción de cada anuncio (`scraper/text.py`, función `find_issue`):
+
+- **Ocupado**: "okupado", "okupa", "ocupado", "posible ocupación", "sin justo título".
+- **Sin posesión**: "sin posesión", "no visitable", "no se puede visitar", "sin acceso al interior".
+- **Proindiviso**: "proindiviso", "indivisa", "50 % de la propiedad".
+- **Nuda propiedad** o usufructo.
+- **Subasta o deuda**: "subasta", "cesión de remate", "NPL", "crédito hipotecario".
+- **Con inquilino**: "actualmente alquilado", "inmueble alquilado", "con inquilinos", "renta antigua".
+
+También caen las copias directas de ese anuncio en otros portales. Cada ejecución indica en
+el log cuántos anuncios se han descartado y por qué motivo.
+
 ## Ejecutar en local
 
 ```bash
