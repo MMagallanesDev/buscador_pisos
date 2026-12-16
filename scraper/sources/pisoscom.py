@@ -5,7 +5,7 @@ import re
 from bs4 import BeautifulSoup
 
 from ..http import get
-from ..text import has_terrace
+from ..text import find_issue, has_terrace
 
 BASE = "https://www.pisos.com"
 PATHS = {"alquiler": "/alquiler/pisos-badajoz_capital/", "venta": "/venta/pisos-badajoz_capital/"}
@@ -79,5 +79,6 @@ def scrape():
                     "lat": lat,
                     "lon": lon,
                     "terrace": has_terrace(c.get_text(" ")),
+                    "issue": find_issue(c.get_text(" "), operation),
                 })
     return out
