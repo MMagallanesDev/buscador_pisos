@@ -54,6 +54,13 @@ def scrape():
         title = " ".join(title_el.get_text(" ", strip=True).split()).strip(" -") if title_el else None
         img = card.select_one("img.az-element-mosaic__image") or card.select_one("img[src^='http']")
         text = card.get_text(" ")
+        # Etiquetas propias de Solvia que no usan las palabras que busca find_issue.
+        tags = text.lower()
+        issue = find_issue(text, "venta")
+        if not issue and "situación especial" in tags:
+            issue = "ocupado"
+        if not issue and "en rentabilidad" in tags:
+            issue = "con inquilino"
         out.append({
             "source": "solvia",
             "id": "solvia:" + LINK_RE.match(link).group(1),
@@ -70,6 +77,6 @@ def scrape():
             "lat": None,
             "lon": None,
             "terrace": has_terrace(text),
-            "issue": find_issue(text, "venta"),
+            "issue": issue,
         })
     return out

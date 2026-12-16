@@ -1,7 +1,7 @@
 # Buscador de pisos en Badajoz
 
 Reúne en una sola página los pisos en alquiler y venta de Badajoz capital publicados en
-**Fotocasa**, **Habitaclia** y **pisos.com**, agrupa los anuncios repetidos entre plataformas
+**Fotocasa**, **Habitaclia**, **pisos.com**, **Solvia** y **yaencontre**, agrupa los anuncios repetidos entre plataformas
 y enlaza siempre al anuncio original.
 
 ## Cómo funciona
@@ -12,6 +12,17 @@ y enlaza siempre al anuncio original.
   la pestaña *Actions* → *Recolectar anuncios* → *Run workflow*.
 - `docs/index.html`: página estática que se publica con GitHub Pages (rama `main`, carpeta `/docs`).
   Los favoritos y descartados se guardan en el navegador de cada dispositivo.
+
+## Alertas por email
+
+Algunos portales (yaencontre, y más adelante Idealista y Milanuncios) bloquean las peticiones
+automáticas. Para ellos se crean búsquedas guardadas con aviso por email en un Gmail dedicado y
+el recolector lee ese buzón por IMAP (`scraper/mailbox.py`), sin marcar ni borrar nada. Entran
+los anuncios de las alertas de los últimos 60 días.
+
+El buzón se configura con dos secrets del repositorio (*Settings → Secrets and variables →
+Actions*): `EMAIL_USER` (la dirección) y `EMAIL_PASSWORD` (una contraseña de aplicación de
+Google, no la contraseña de la cuenta).
 
 ## Duplicados
 
@@ -30,6 +41,9 @@ título y la descripción de cada anuncio (`scraper/text.py`, función `find_iss
 - **Nuda propiedad** o usufructo.
 - **Subasta o deuda**: "subasta", "cesión de remate", "NPL", "crédito hipotecario".
 - **Con inquilino**: "actualmente alquilado", "inmueble alquilado", "con inquilinos", "renta antigua".
+
+En Solvia también se descartan las viviendas con la etiqueta "En situación especial" (ocupadas
+o sin posesión) y "En rentabilidad" (alquiladas).
 
 También caen las copias directas de ese anuncio en otros portales. Cada ejecución indica en
 el log cuántos anuncios se han descartado y por qué motivo.

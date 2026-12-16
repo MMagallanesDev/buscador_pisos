@@ -15,6 +15,13 @@ _ALIASES = {
     "Santa Marina-La Paz": "Santa Marina",
     "San Fernando-Estación": "La Estación",
     "Poblados Norte": "Pedanías de Badajoz",
+    # Nombres de yaencontre
+    "Casco Antiguo - Centro": "Casco Antiguo",
+    "Huerta Rosales - Valdepasillas": "Valdepasillas - La Paz - Huerta Rosales",
+    "Santa Marina - La Paz": "Santa Marina",
+    "Maria Auxiliadora - Barriada LLera": "María Auxiliadora - Barriada de Llera",
+    "Avda. Elvas": "Avenida Elvas",
+    "San Roque - Ronda norte": "San Roque - Ronda Norte",
     "Badajoz Capital": None,  # no dice nada: la web muestra "Badajoz"
 }
 

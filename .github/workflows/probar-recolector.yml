@@ -1,0 +1,31 @@
+name: Probar recolector (temporal)
+on:
+  push:
+    branches: [claude/project-thread-ncarck]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scraper/requirements.txt
+      - name: Solo las fuentes nuevas
+        run: |
+          python - <<'PY'
+          from scraper import main
+          from scraper.sources import solvia, yaencontre
+          main.SOURCES = {"solvia": solvia, "yaencontre": yaencontre}
+          main.main()
+          import json
+          d = json.load(open("docs/data/pisos.json"))
+          print(d["sources"])
+          for it in d["items"]:
+              if it["source"] in ("solvia", "yaencontre"):
+                  print(it["source"], it["operation"], it["price"], it["rooms"], it["m2"], it["zone"], it["title"])
+          PY
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
