@@ -25,6 +25,7 @@ jobs:
         env:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          PROCESSED_MAILS_FILE: ${{ runner.temp }}/correos-procesados.txt
       - name: Guardar datos
         run: |
           git config user.name "github-actions[bot]"
@@ -32,3 +33,9 @@ jobs:
           git add docs/data/pisos.json
           git diff --cached --quiet || git commit -m "Actualizar anuncios [skip ci]"
           git pull --rebase && git push
+      # Solo cuando pisos.json ya está subido se sacan los correos leídos de la bandeja de entrada.
+      - name: Mover correos procesados
+        run: python -m scraper.mailbox "$RUNNER_TEMP/correos-procesados.txt"
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}

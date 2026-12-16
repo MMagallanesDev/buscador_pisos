@@ -1,10 +1,12 @@
 """Recoge los anuncios de todas las fuentes y escribe docs/data/pisos.json."""
 import json
+import os
 import pathlib
 import re
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
+from . import mailbox
 from .dedupe import assign_groups, same as is_same
 from .text import find_issue
 from .zones import normalize_zone
@@ -46,6 +48,28 @@ def discard_issues(items):
     return kept
 
 
+EMAIL_MAX_AGE = timedelta(days=60)
+
+
+def merge_email_source(name, found, previous, now):
+    """Fuentes de alertas por email: cada correo se lee una sola vez, así que se suman los pisos
+    nuevos a los que ya había. Un piso caduca si lleva EMAIL_MAX_AGE sin salir en ninguna alerta."""
+    merged = {it["id"]: dict(it) for it in previous.values() if it["source"] == name}
+    for it in merged.values():
+        it.setdefault("last_seen", it.get("first_seen") or now)
+    for it in found:
+        old = merged.get(it["id"])
+        if old and old["last_seen"] > it["last_seen"]:
+            continue  # ya teníamos una alerta más reciente
+        merged[it["id"]] = it
+    limit = (datetime.fromisoformat(now) - EMAIL_MAX_AGE).isoformat(timespec="seconds")
+    kept = [it for it in merged.values() if it["last_seen"] >= limit]
+    if len(kept) < len(merged):
+        print(f"  caducan {len(merged) - len(kept)} anuncios sin alertas en {EMAIL_MAX_AGE.days} días")
+    print(f"  {len(found)} anuncios en correos nuevos")
+    return kept
+
+
 def main():
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     previous, first_run = {}, now
@@ -57,12 +81,15 @@ def main():
     items, status = [], {}
     for name, module in SOURCES.items():
         print(f"== {name}")
+        ok = True
         try:
             found = module.scrape()
+            if getattr(module, "FROM_EMAIL", False):
+                found = merge_email_source(name, found, previous, now)
         except Exception as e:  # noqa: BLE001 - una fuente rota no debe parar las demás
             print(f"  ! error: {e!r}")
-            found = []
-        if found:
+            found, ok = [], False
+        if found or (ok and getattr(module, "FROM_EMAIL", False)):
             status[name] = {"ok": True, "count": len(found), "updated": now}
         else:
             # Si una fuente falla, se conservan sus anuncios de la última ejecución buena.
@@ -95,6 +122,10 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"updated": now, "first_run": first_run, "sources": status, "items": items},
                               ensure_ascii=False, separators=(",", ":")))
+
+    # El workflow mueve estos correos a "Procesados" después de subir pisos.json.
+    if os.environ.get("PROCESSED_MAILS_FILE"):
+        mailbox.save_used(os.environ["PROCESSED_MAILS_FILE"])
 
 
 if __name__ == "__main__":
