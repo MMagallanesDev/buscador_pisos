@@ -17,8 +17,13 @@ y enlaza siempre al anuncio original.
 
 Algunos portales (yaencontre, y más adelante Idealista y Milanuncios) bloquean las peticiones
 automáticas. Para ellos se crean búsquedas guardadas con aviso por email en un Gmail dedicado y
-el recolector lee ese buzón por IMAP (`scraper/mailbox.py`), sin marcar ni borrar nada. Entran
-los anuncios de las alertas de los últimos 60 días.
+el recolector lee ese buzón por IMAP (`scraper/mailbox.py`).
+
+- Cada correo se lee una sola vez: al terminar, y solo después de subir `pisos.json`, el
+  workflow lo mueve a la etiqueta **Procesados** de Gmail. Los correos de portales que todavía
+  no se leen se quedan en la bandeja de entrada.
+- Los pisos ya cargados se conservan aunque se borre el correo, y caducan cuando llevan 60 días
+  sin aparecer en ninguna alerta.
 
 El buzón se configura con dos secrets del repositorio (*Settings → Secrets and variables →
 Actions*): `EMAIL_USER` (la dirección) y `EMAIL_PASSWORD` (una contraseña de aplicación de
