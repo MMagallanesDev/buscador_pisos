@@ -118,7 +118,7 @@ let shown = PAGE;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n == null ? "?" : n.toLocaleString("es-ES");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const SOURCE_NAMES = { "fotocasa": "Fotocasa", "habitaclia": "Habitaclia", "pisos.com": "pisos.com" };
+const SOURCE_NAMES = { "fotocasa": "Fotocasa", "habitaclia": "Habitaclia", "pisos.com": "pisos.com", "solvia": "Solvia", "yaencontre": "yaencontre" };
 
 function ago(iso) {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);

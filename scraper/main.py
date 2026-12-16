@@ -8,11 +8,12 @@ from datetime import datetime, timezone
 from .dedupe import assign_groups, same as is_same
 from .text import find_issue
 from .zones import normalize_zone
-from .sources import fotocasa, habitaclia, pisoscom
+from .sources import fotocasa, habitaclia, pisoscom, solvia, yaencontre
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "data" / "pisos.json"
 ROOM_RE = re.compile(r"habitaci[oó]n (en|individual|doble)|alquil\w* habitaci|compa[nñ]er[oa]s?|compartid|estudiantes?", re.I)
-SOURCES = {"fotocasa": fotocasa, "habitaclia": habitaclia, "pisos.com": pisoscom}
+SOURCES = {"fotocasa": fotocasa, "habitaclia": habitaclia, "pisos.com": pisoscom, "solvia": solvia,
+           "yaencontre": yaencontre}
 
 
 def discard_issues(items):
