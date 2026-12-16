@@ -1,13 +1,19 @@
 """yaencontre: bloquea las peticiones automáticas, así que se leen sus correos de alertas.
 
+FROM_EMAIL hace que main.py conserve los pisos de ejecuciones anteriores: cada correo solo
+se lee una vez.
+
 Cada correo trae una tabla por inmueble con título, precio, habitaciones, baños y m².
 """
 import re
+from datetime import timezone
 
 from bs4 import BeautifulSoup
 
-from ..mailbox import alerts
+from ..mailbox import alerts, mark_used
 from ..text import find_issue
+
+FROM_EMAIL = True
 
 LINK_RE = re.compile(r"https://www\.yaencontre\.com/(venta|alquiler)/[\w-]+/inmueble-[\d-]+")
 
@@ -73,7 +79,10 @@ def parse(html):
 
 def scrape():
     items = {}
-    for mail in alerts("yaencontre.com"):
+    mails = alerts("yaencontre.com")
+    for mail in mails:
         for it in parse(mail["html"]):
+            it["last_seen"] = mail["date"].astimezone(timezone.utc).isoformat(timespec="seconds")
             items[it["id"]] = it  # el correo más reciente manda (precio actualizado)
+    mark_used(mails)
     return list(items.values())
